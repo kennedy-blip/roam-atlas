@@ -26,9 +26,33 @@ export async function findKenyanPlace(query, signal) {
   }))
 }
 
+export function describeManeuver(step) {
+  const type = step.maneuver?.type || 'continue'
+  const modifier = step.maneuver?.modifier
+  const road = step.name ? ` onto ${step.name}` : ''
+  const phrases = {
+    depart: 'Start',
+    arrive: 'Arrive at your destination',
+    turn: ({ left: 'Turn left', right: 'Turn right', straight: 'Continue straight', 'slight left': 'Bear left', 'slight right': 'Bear right', 'sharp left': 'Turn sharply left', 'sharp right': 'Turn sharply right', uturn: 'Make a U-turn' })[modifier] || 'Turn',
+    continue: 'Continue',
+    merge: 'Merge',
+    fork: ({ left: 'Keep left at the fork', right: 'Keep right at the fork' })[modifier] || 'Follow the fork',
+    'on ramp': 'Take the ramp',
+    'off ramp': 'Take the exit ramp',
+    roundabout: 'Enter the roundabout',
+    'roundabout turn': 'At the roundabout, turn',
+    'roundabout exit': 'Take the roundabout exit',
+    rotary: 'Enter the rotary',
+    notification: 'Road information'
+  }
+  const phrase = phrases[type] || 'Continue'
+  if (type === 'turn' && !modifier) return `${phrase}${road}`
+  return `${phrase}${road}`
+}
+
 export async function buildKenyanRoute(from, to, signal) {
   const url = `${OSRM}/${from.lon},${from.lat};${to.lon},${to.lat}`
-  const params = new URLSearchParams({ overview: 'full', geometries: 'geojson', steps: 'true', alternatives: 'true' })
+  const params = new URLSearchParams({ overview: 'full', geometries: 'geojson', steps: 'true', alternatives: 'false' })
   const response = await fetch(`${url}?${params}`, { signal })
   if (!response.ok) throw new Error('The road-routing service is unavailable. Please retry.')
   const payload = await response.json()
@@ -41,7 +65,7 @@ export async function buildKenyanRoute(from, to, signal) {
     durationMinutes: route.duration / 60,
     geometry: route.geometry,
     steps: route.legs.flatMap(leg => leg.steps).map(step => ({
-      instruction: step.name || 'Continue on the road',
+      instruction: describeManeuver(step),
       distanceKm: step.distance / 1000,
       durationMinutes: step.duration / 60,
       maneuver: step.maneuver?.type || 'continue'
