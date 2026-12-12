@@ -20,3 +20,11 @@ test('route distance and duration formatting is readable', () => {
   assert.equal(formatDuration(35), '35 min')
   assert.equal(formatDuration(95), '1 hr 35 min')
 })
+
+import { describeManeuver } from '../src/services/kenyaRouting.js'
+
+test('route instructions include useful maneuver wording and road names', () => {
+  assert.equal(describeManeuver({ maneuver: { type: 'turn', modifier: 'left' }, name: 'A104' }), 'Turn left onto A104')
+  assert.equal(describeManeuver({ maneuver: { type: 'continue', modifier: 'straight' }, name: 'Thika Road' }), 'Continue onto Thika Road')
+  assert.equal(describeManeuver({ maneuver: { type: 'arrive' }, name: '' }), 'Arrive at your destination')
+})
