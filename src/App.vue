@@ -17,6 +17,7 @@ const routeTo = ref(null)
 const routeBusy = ref(false)
 const routeError = ref('')
 const mapReady = ref(false)
+const boundaryStatus = ref('loading')
 const activePanel = ref('route')
 const counties = KENYA_COUNTIES
 const filteredCounties = computed(() => counties.filter(c => c.name.toLowerCase().includes(countyQuery.value.toLowerCase()) || c.headquarters.toLowerCase().includes(countyQuery.value.toLowerCase())))
@@ -25,6 +26,32 @@ let map
 let L
 let routeLayer
 let markersLayer
+let countyBoundaryLayer
+
+async function loadCountyLayer() {
+  boundaryStatus.value = 'loading'
+  if (countyBoundaryLayer && map) map.removeLayer(countyBoundaryLayer)
+  try {
+    const data = await loadKenyaCountyBoundaries()
+    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z]/g, '')
+    countyBoundaryLayer = L.geoJSON(data, {
+      style: { color: '#167b6a', weight: 1.2, opacity: .78, fillColor: '#38b99b', fillOpacity: .025 },
+      onEachFeature: (feature, layer) => {
+        const name = feature.properties?.county || feature.properties?.County || 'Kenya county'
+        layer.bindTooltip(name)
+        layer.on('click', () => {
+          const county = counties.find(item => normalize(item.name) === normalize(name))
+          if (county) selectCounty(county)
+        })
+      }
+    }).addTo(map)
+    countyBoundaryLayer.bringToBack()
+    boundaryStatus.value = 'ready'
+  } catch {
+    // Keep the map and all 47 headquarters markers usable when the external GIS host is unavailable.
+    boundaryStatus.value = 'unavailable'
+  }
+}
 
 function selectCounty(county) {
   selectedCounty.value = county
@@ -95,21 +122,7 @@ onMounted(async () => {
     marker.addTo(countyLayer)
   })
   countyLayer.addTo(map)
-  loadKenyaCountyBoundaries().then(data => {
-    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z]/g, '')
-    const boundaryLayer = L.geoJSON(data, {
-      style: { color: '#167b6a', weight: 1.2, opacity: .78, fillColor: '#38b99b', fillOpacity: .025 },
-      onEachFeature: (feature, layer) => {
-        const name = feature.properties?.county || feature.properties?.County || 'Kenya county'
-        layer.bindTooltip(name)
-        layer.on('click', () => {
-          const county = counties.find(item => normalize(item.name) === normalize(name))
-          if (county) selectCounty(county)
-        })
-      }
-    }).addTo(map)
-    boundaryLayer.bringToBack()
-  }).catch(error => console.warn('Kenya county boundaries unavailable:', error))
+  loadCountyLayer()
   mapReady.value = true
   await nextTick()
   map.invalidateSize()
@@ -186,6 +199,7 @@ onMounted(async () => {
         <section class="map-panel">
           <div class="map-top-overlay"><div class="map-title"><span class="map-live-dot"></span><div><b>KENYA ROAD EXPLORER</b><small>Interactive map · Street and place search</small></div></div><button @click="showAllKenya"><LocateFixed :size="15"/> Show all Kenya</button></div>
           <div ref="mapElement" class="kenya-map" aria-label="Interactive map of Kenya"></div>
+          <div v-if="boundaryStatus==='unavailable'" role="status" style="position:absolute;z-index:500;top:76px;left:14px;right:14px;max-width:420px;padding:10px 12px;border:1px solid rgba(226,170,95,.38);border-radius:12px;background:rgba(20,27,30,.94);color:#f2d8ad;font-size:12px;line-height:1.45;backdrop-filter:blur(12px)">County outline layer is temporarily unavailable because the external map server could not establish a secure connection. The map, county headquarters and place search remain available. <button @click="loadCountyLayer" style="margin-left:8px;color:#fff;text-decoration:underline;background:none;border:0;cursor:pointer;font:inherit">Retry</button></div>
           <div v-if="!mapReady" class="map-loading">Loading Kenya map…</div>
           <div v-if="selectedCounty && !routeResult" class="selected-county-card"><button class="close-selected" @click="selectedCounty=null"><X :size="15"/></button><span>SELECTED COUNTY · {{String(selectedCounty.code).padStart(2,'0')}}</span><h3>{{selectedCounty.name}}</h3><p><MapPin :size="13"/> Headquarters: {{selectedCounty.headquarters}}</p><button @click="fromQuery=selectedCounty.headquarters+', Kenya';activePanel='route'">Use as route starting point <ArrowUpRight :size="14"/></button></div>
           <div class="map-legend"><span><i class="legend-county"></i> County HQ</span><span><i class="legend-road"></i> Calculated route</span><span><i class="legend-tiles"></i> OpenStreetMap</span></div>
