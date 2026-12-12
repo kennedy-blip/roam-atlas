@@ -1,4 +1,4 @@
-name: Roam Atlas · Verify and bundle
+name: Roam Atlas · Web and engine verification
 on:
   push:
     branches: [main]
