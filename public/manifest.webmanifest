@@ -1,1 +1,9 @@
-{"name":"Roam Atlas","short_name":"Roam Atlas","start_url":"/","display":"standalone","background_color":"#0a0d14","theme_color":"#0a0d14","icons":[]}
+{
+  "name": "Roam Atlas — Kenya",
+  "short_name": "Roam Kenya",
+  "description": "Explore places and plan road routes across all 47 counties of Kenya.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080f16",
+  "theme_color": "#080f16"
+}
