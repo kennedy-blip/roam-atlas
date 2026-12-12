@@ -29,7 +29,7 @@ export async function findKenyanPlace(query, signal) {
 export async function buildKenyanRoute(from, to, signal) {
   const url = `${OSRM}/${from.lon},${from.lat};${to.lon},${to.lat}`
   const params = new URLSearchParams({ overview: 'full', geometries: 'geojson', steps: 'true', alternatives: 'true' })
-  const response = await fetch(`${url}? ${params}`.replace('? ', '?'), { signal })
+  const response = await fetch(`${url}?${params}`, { signal })
   if (!response.ok) throw new Error('The road-routing service is unavailable. Please retry.')
   const payload = await response.json()
   if (payload.code !== 'Ok' || !payload.routes?.length) {
