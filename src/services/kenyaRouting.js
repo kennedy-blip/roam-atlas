@@ -1,5 +1,5 @@
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search'
-const OSRM = 'https://router.project-osrm.org/route/v1/driving'
+const OSRM = 'https://router.project-osrm.org/route/v1/driving'\nlet lastOsrmRequestAt = 0
 
 export async function findKenyanPlace(query, signal) {
   const value = String(query || '').trim()
@@ -50,7 +50,7 @@ export function describeManeuver(step) {
   return `${phrase}${road}`
 }
 
-export async function buildKenyanRoute(from, to, signal) {
+export async function buildKenyanRoute(from, to, signal) {\n  const pause = Math.max(0, 1100 - (Date.now() - lastOsrmRequestAt))\n  if (pause) await new Promise(resolve => setTimeout(resolve, pause))\n  lastOsrmRequestAt = Date.now()
   const url = `${OSRM}/${from.lon},${from.lat};${to.lon},${to.lat}`
   const params = new URLSearchParams({ overview: 'full', geometries: 'geojson', steps: 'true', alternatives: 'false' })
   const response = await fetch(`${url}?${params}`, { signal })
