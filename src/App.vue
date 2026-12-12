@@ -4,6 +4,7 @@ import { MapPin, Navigation, Search, LocateFixed, Route, Clock3, ArrowUpRight, C
 import 'leaflet/dist/leaflet.css'
 import { KENYA_COUNTIES, KENYA_BOUNDS } from './data/kenya.js'
 import { findKenyanPlace, buildKenyanRoute, formatDistance, formatDuration } from './services/kenyaRouting.js'
+import { loadKenyaCountyBoundaries } from './services/kenyaBoundaries.js'
 
 const mapElement = ref(null)
 const fromQuery = ref('')
@@ -94,6 +95,21 @@ onMounted(async () => {
     marker.addTo(countyLayer)
   })
   countyLayer.addTo(map)
+  loadKenyaCountyBoundaries().then(data => {
+    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z]/g, '')
+    const boundaryLayer = L.geoJSON(data, {
+      style: { color: '#167b6a', weight: 1.2, opacity: .78, fillColor: '#38b99b', fillOpacity: .025 },
+      onEachFeature: (feature, layer) => {
+        const name = feature.properties?.county || feature.properties?.County || 'Kenya county'
+        layer.bindTooltip(name)
+        layer.on('click', () => {
+          const county = counties.find(item => normalize(item.name) === normalize(name))
+          if (county) selectCounty(county)
+        })
+      }
+    }).addTo(map)
+    boundaryLayer.bringToBack()
+  }).catch(error => console.warn('Kenya county boundaries unavailable:', error))
   mapReady.value = true
   await nextTick()
   map.invalidateSize()
