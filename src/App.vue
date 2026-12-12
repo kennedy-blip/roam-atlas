@@ -167,7 +167,7 @@ onMounted(async () => {
               <button class="clear-route" @click="clearRoute">Clear route</button>
             </div>
             <div v-else class="route-hint"><MapPin :size="18"/><div><b>From your street to any county</b><p>Try a building, road name, estate, market, stage or landmark. Add the town or county if the name is common.</p></div></div>
-            <div class="provider-note">Search and road geometry use OpenStreetMap contributors. Street completeness varies by location.</div>
+            <div class="provider-note">Place search uses public Nominatim (user-triggered only; max 1 request/second for the whole app; no autocomplete). Routing uses the OSRM demo service (max 1 request/second; no uptime guarantee). These are evaluation services, not a production backend. Read the <a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noreferrer">Nominatim usage policy</a> and <a href="https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server" target="_blank" rel="noreferrer">OSRM demo policy</a>. Street coverage varies by location.</div>
           </div>
 
           <div v-else class="panel-content county-panel">
