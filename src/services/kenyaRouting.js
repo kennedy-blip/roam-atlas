@@ -1,5 +1,6 @@
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search'
-const OSRM = 'https://router.project-osrm.org/route/v1/driving'\nlet lastOsrmRequestAt = 0
+const OSRM = 'https://router.project-osrm.org/route/v1/driving'
+let lastOsrmRequestAt = 0
 
 export async function findKenyanPlace(query, signal) {
   const value = String(query || '').trim()
