@@ -51,7 +51,10 @@ export function describeManeuver(step) {
   return `${phrase}${road}`
 }
 
-export async function buildKenyanRoute(from, to, signal) {\n  const pause = Math.max(0, 1100 - (Date.now() - lastOsrmRequestAt))\n  if (pause) await new Promise(resolve => setTimeout(resolve, pause))\n  lastOsrmRequestAt = Date.now()
+export async function buildKenyanRoute(from, to, signal) {
+  const pause = Math.max(0, 1100 - (Date.now() - lastOsrmRequestAt))
+  if (pause) await new Promise(resolve => setTimeout(resolve, pause))
+  lastOsrmRequestAt = Date.now()
   const url = `${OSRM}/${from.lon},${from.lat};${to.lon},${to.lat}`
   const params = new URLSearchParams({ overview: 'full', geometries: 'geojson', steps: 'true', alternatives: 'false' })
   const response = await fetch(`${url}?${params}`, { signal })
