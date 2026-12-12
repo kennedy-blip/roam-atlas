@@ -1,0 +1,75 @@
+<script setup>
+import {computed,ref,onMounted} from 'vue'
+import {Map,Plane,Train,Hotel,Utensils,Landmark,Wallet,Compass,Bookmark,Plus,ChevronRight,ArrowUpRight,CalendarDays,SlidersHorizontal,Package,Users,Route,CloudOff,Search,MoreHorizontal,Check,Clock3,MapPin,Download,Sun,Moon} from 'lucide-vue-next'
+import {optimizeRoute} from './engines/routeOptimizer.js'
+import {transferRisk} from './engines/transferRisk.js'
+import {putRecord,getAll} from './db/vault.js'
+const activeDay=ref(2),activeTab=ref('timeline'),drawer=ref(''),theme=ref('obsidian'),query=ref(''),offline=ref(!navigator.onLine),saved=ref(false)
+const days=[{n:1,label:'Arrival',date:'JUN 12',city:'TOKYO'},{n:2,label:'West side',date:'JUN 13',city:'TOKYO'},{n:3,label:'Old town',date:'JUN 14',city:'TOKYO'},{n:4,label:'Day trip',date:'JUN 15',city:'HAKONE'},{n:5,label:'Discovery',date:'JUN 16',city:'TOKYO'}]
+const events=[
+ {day:2,time:'09:00',end:'10:30',type:'train',title:'Meiji Shrine',detail:'Forest walk · Harajuku',place:'Meiji Jingu',status:'Confirmed',color:'mint'},
+ {day:2,time:'11:15',end:'13:00',type:'food',title:'Lunch in Harajuku',detail:'Local ramen stop · 1.2 km',place:'Harajuku',status:'Planned',color:'orange'},
+ {day:2,time:'14:18',end:'15:02',type:'train',title:"Narita Express (N’EX 22)",detail:'Platform 1 · To Shinjuku Station',place:'Shinjuku Station',status:'Confirmed',code:'NX-88219',color:'blue'},
+ {day:2,time:'16:00',end:'17:00',type:'hotel',title:'Hotel check-in',detail:'Shinjuku Granbell · 2-14-5 Kabukicho',place:'Shinjuku',status:'Confirmed',code:'HGR-2048',color:'violet'},
+ {day:2,time:'18:30',end:'20:00',type:'landmark',title:'Shibuya Sky',detail:'Sunset observation deck · Entry 18:30',place:'Shibuya',status:'Ticketed',code:'SS-7731',color:'orange'},
+ {day:3,time:'09:30',end:'11:00',type:'landmark',title:'Senso-ji Temple',detail:'Asakusa · Historic district',place:'Asakusa',status:'Planned',color:'orange'},
+ {day:3,time:'12:00',end:'13:00',type:'landmark',title:'Tokyo Skytree',detail:'Sumida · Observation deck',place:'Tokyo Skytree',status:'Planned',color:'blue'}
+]
+const visibleEvents=computed(()=>events.filter(e=>e.day===activeDay.value))
+const nextEvent=computed(()=>events.find(e=>e.day===2&&e.type==='train'))
+const risk=transferRisk({layover:75,transit:38})
+const mapStops=[{name:'Hotel Shinjuku',lat:35.690921,lng:139.700258},{name:'Meiji Shrine',lat:35.676397,lng:139.699326},{name:'Shibuya Sky',lat:35.658517,lng:139.702288},{name:'Senso-ji',lat:35.714765,lng:139.796655},{name:'Tokyo Skytree',lat:35.710063,lng:139.810700}]
+const route=optimizeRoute(mapStops)
+const currency=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
+function iconFor(type){return {train:Train,flight:Plane,hotel:Hotel,food:Utensils,landmark:Landmark}[type]||MapPin}
+function toggleTheme(){theme.value=theme.value==='obsidian'?'daylight':'obsidian'}
+async function saveTrip(){await putRecord('trips',{id:'demo-tokyo',title:'7-Day Tokyo Exploration',destination:'Tokyo, Japan',days:7,updatedAt:Date.now()});saved.value=true}
+async function exportTrip(){const blob=new Blob([JSON.stringify({schema:'ROAM-ATLAS://v1',trip:'Demo Tokyo',events},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='roam-atlas-trip.json';a.click();URL.revokeObjectURL(url)}
+onMounted(()=>{window.addEventListener('online',()=>offline.value=false);window.addEventListener('offline',()=>offline.value=true);saveTrip().catch(()=>{})})
+</script>
+<template>
+<div class="app-shell" :data-theme="theme">
+ <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+ <header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark"><Compass :size="21"/></span><span>roam<span class="brand-light">atlas</span><small>TRAVEL, MAPPED.</small></span></a>
+  <div class="trip-switch"><span class="trip-dot"></span><span>Tokyo Exploration</span><ChevronRight :size="14"/><span class="muted">7 days</span></div>
+  <div class="top-actions"><span class="offline-pill"><CloudOff :size="13"/>{{offline?'OFFLINE READY':'SYNC READY'}}</span><button class="icon-btn" aria-label="Toggle theme" @click="toggleTheme"><Sun v-if="theme==='obsidian'"/><Moon v-else/></button><button class="avatar" @click="drawer='settings'">K</button></div>
+ </header>
+ <main class="workspace">
+  <section class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR TRAVEL COMMAND CENTER</div><h1>Every day, <em>somewhere new.</em></h1><p class="subhead">Your next chapter is already mapped out.</p></div><button class="outline-btn" @click="exportTrip"><Download :size="15"/> Export trip</button></section>
+  <section class="trip-overview glass-panel">
+   <div class="cover-art"><div class="cover-grid"></div><div class="cover-sun"></div><div class="cover-mountain m1"></div><div class="cover-mountain m2"></div><div class="cover-label">JAPAN · 2026</div><div class="cover-title">TOKYO<span>探索</span></div><div class="cover-caption">A CITY THAT NEVER STANDS STILL</div></div>
+   <div class="trip-info"><div class="trip-meta"><span class="status-live"><i></i> UPCOMING TRIP</span><span>12 — 19 JUN 2026</span></div><h2>7 days in Tokyo</h2><p>Neon nights, quiet shrines, and everything in between.</p><div class="trip-stats"><div><strong>07</strong><span>DAYS</span></div><div><strong>12</strong><span>STOPS</span></div><div><strong>04</strong><span>BOOKINGS</span></div><div><strong>¥</strong><span>JPY BASE</span></div></div><div class="trip-footer"><span><Users :size="14"/> Just you, for now</span><button class="text-action" @click="drawer='share'">Trip details <ArrowUpRight :size="14"/></button></div></div>
+  </section>
+  <section class="day-section">
+   <div class="section-heading"><div><div class="eyebrow">THE ITINERARY</div><h2>Your journey, day by day<span class="heading-count">05 DAYS SHOWN</span></h2></div><button class="add-btn" @click="drawer='add'"><Plus :size="16"/> Add to trip</button></div>
+   <nav class="day-strip"><button v-for="day in days" :key="day.n" :class="['day-pill',{active:activeDay===day.n}]" @click="activeDay=day.n"><span>DAY {{String(day.n).padStart(2,'0')}}</span><strong>{{day.label}}</strong><small>{{day.date}}</small></button></nav>
+   <div class="board-layout">
+    <div class="timeline-column"><div class="day-title-row"><div><span class="day-city">{{days.find(d=>d.n===activeDay)?.city}} · DAY {{activeDay}}</span><h3>{{days.find(d=>d.n===activeDay)?.label}} in the city</h3></div><button class="more-btn" @click="drawer='day'"><MoreHorizontal/></button></div>
+     <div v-if="visibleEvents.length" class="timeline">
+      <article v-for="(event,i) in visibleEvents" :key="event.title" class="event-row">
+       <div class="time-col"><strong>{{event.time}}</strong><span>{{event.end}}</span></div><div class="timeline-rail"><span :class="['event-dot',event.color]"></span><span v-if="i!==visibleEvents.length-1" class="rail-line"></span></div>
+       <button class="event-card glass-panel" @click="drawer=event.code?'pass':'event'"><div :class="['event-icon',event.color]"><component :is="iconFor(event.type)" :size="18"/></div><div class="event-content"><div class="event-topline"><span>{{event.type.toUpperCase()}}</span><span :class="['event-status',event.status==='Confirmed'?'confirmed':'']">{{event.status}}</span></div><h4>{{event.title}}</h4><p>{{event.detail}}</p><div v-if="event.code" class="confirmation">CONFIRMATION <b>{{event.code}}</b></div></div><ChevronRight class="event-chevron" :size="17"/></button>
+      </article>
+     </div><div v-else class="empty-day glass-panel"><CalendarDays/><h3>A little room to explore.</h3><p>No plans here yet. Add a stop and make it yours.</p><button class="text-action" @click="drawer='add'">Add first activity <Plus :size="14"/></button></div>
+    </div>
+    <aside class="side-column">
+     <div class="next-card glass-panel"><div class="side-card-head"><span class="eyebrow">UP NEXT</span><span class="live-dot"></span></div><div class="next-route"><div class="transport-icon"><Train :size="20"/></div><div><span class="next-type">TRAIN · 14:18</span><h3>Narita Express</h3><p>Platform 1 · N’EX 22</p></div></div><div class="route-line"><span>Narita Airport</span><i></i><span>Shinjuku Sta.</span></div><div class="ticket-code"><span>CONFIRMATION</span><b>NX-88219</b><button @click="drawer='pass'"><ArrowUpRight :size="15"/></button></div><div class="risk-row"><span>TRANSFER BUFFER</span><b :class="risk.percent>15?'risk-high':'risk-low'">{{risk.percent.toFixed(2)}}% risk</b></div></div>
+     <div class="map-card glass-panel"><div class="map-card-head"><div><span class="eyebrow">TODAY'S FOOTPRINT</span><h3>Explore the area</h3></div><button class="map-open" @click="activeTab='map'"><ArrowUpRight :size="16"/></button></div><div class="mini-map"><div class="map-streets"></div><svg viewBox="0 0 320 160" preserveAspectRatio="none"><path d="M30 120 L86 85 L142 100 L190 45 L260 64" fill="none" stroke="#5ce2c0" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="30" cy="120" r="5" fill="#5ce2c0"/><circle cx="86" cy="85" r="4" fill="#fff"/><circle cx="142" cy="100" r="4" fill="#fff"/><circle cx="190" cy="45" r="4" fill="#fff"/><circle cx="260" cy="64" r="5" fill="#ff9b65"/></svg><span class="map-label label-one">SHINJUKU</span><span class="map-label label-two">SHIBUYA</span><span class="map-pin"><MapPin :size="17"/></span></div><div class="map-bottom"><span><Route :size="13"/> {{(route.after/1000).toFixed(1)}} km optimized route</span><button @click="activeTab='map'">Open map <ChevronRight :size="13"/></button></div></div>
+     <div class="quick-tools glass-panel"><span class="eyebrow">TRIP TOOLKIT</span><button @click="drawer='expenses'"><Wallet/><span>Expense splitter</span><ChevronRight/></button><button @click="drawer='packing'"><Package/><span>Packing checklist</span><ChevronRight/></button><button @click="drawer='share'"><Users/><span>Share & collaborate</span><ChevronRight/></button></div>
+    </aside>
+   </div>
+  </section>
+ </main>
+ <nav class="bottom-nav"><button :class="{selected:activeTab==='timeline'}" @click="activeTab='timeline'"><CalendarDays/><span>Itinerary</span></button><button :class="{selected:activeTab==='map'}" @click="activeTab='map';drawer='map'"><Map/><span>Explore map</span></button><button @click="drawer='pass'"><Bookmark/><span>Pass vault</span></button><button @click="drawer='expenses'"><Wallet/><span>Expenses</span></button></nav>
+ <div v-if="drawer" class="drawer-backdrop" @click.self="drawer=''"><section class="drawer glass-panel"><div class="drawer-grab"></div><div class="drawer-head"><div><span class="eyebrow">ROAM ATLAS · {{drawer.toUpperCase()}}</span><h2>{{({pass:'Your pass vault',map:'Route explorer',expenses:'Trip expenses',packing:'Packing list',share:'Trip sharing',add:'Add to itinerary',settings:'Preferences',event:'Reservation details',day:'Day options'})[drawer]||'Explore your trip'}}</h2></div><button class="icon-btn" @click="drawer=''">×</button></div>
+  <template v-if="drawer==='pass'"><div class="boarding-pass"><div class="pass-brand"><Compass/> ROAM ATLAS <span>TRAVEL PASS</span></div><div class="pass-route"><div><small>FROM</small><b>NRT</b><span>Narita Airport</span></div><Plane/><div><small>TO</small><b>SJK</b><span>Shinjuku Station</span></div></div><div class="pass-details"><div><small>TRAIN</small><b>N’EX 22</b></div><div><small>DEPARTURE</small><b>14:18</b></div><div><small>PLATFORM</small><b>01</b></div><div><small>CONFIRMATION</small><b>NX-88219</b></div></div><div class="fake-qr"><div class="qr-grid"></div><span>OFFLINE TICKET PREVIEW</span></div></div><p class="drawer-note">Demo pass preview. Add your own ticket image or PDF to keep the original document available offline.</p></template>
+  <template v-else-if="drawer==='map'"><div class="map-large"><div class="map-large-grid"></div><svg viewBox="0 0 600 360"><path d="M80 275 L165 190 L245 220 L340 95 L505 140" fill="none" stroke="#56dfbd" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 10"/><g fill="#0a0d14" stroke="#56dfbd" stroke-width="4"><circle cx="80" cy="275" r="10"/><circle cx="165" cy="190" r="10"/><circle cx="245" cy="220" r="10"/><circle cx="340" cy="95" r="10"/><circle cx="505" cy="140" r="10"/></g></svg><span class="map-place p1">SHINJUKU</span><span class="map-place p2">MEIJI JINGU</span><span class="map-place p3">SHIBUYA</span><span class="map-place p4">ASAKUSA</span></div><div class="map-stat-row"><div><small>OPTIMIZED DISTANCE</small><b>{{(route.after/1000).toFixed(2)}} km</b></div><div><small>BEFORE OPTIMIZATION</small><b>{{(route.before/1000).toFixed(2)}} km</b></div><div><small>SAVED</small><b>{{Math.round((1-route.after/route.before)*100)}}%</b></div></div><p class="drawer-note">Schematic demo map. Offline route geometry is available; street-level vector tiles are not bundled in this starter build.</p></template>
+  <template v-else-if="drawer==='expenses'"><div class="tool-summary"><Wallet/><strong>Group settlement</strong><span>Start with expenses paid by each traveler. Balances are kept in integer cents.</span></div><div class="form-row"><label>Trip currency</label><select><option>JPY · Japanese Yen</option><option>USD · US Dollar</option><option>EUR · Euro</option><option>KES · Kenyan Shilling</option></select></div><div class="form-row"><label>Expense description</label><input placeholder="e.g. Dinner in Shibuya"/></div><div class="form-row"><label>Amount</label><input type="number" placeholder="0.00"/></div><button class="primary-wide" @click="drawer=''">Save expense <Plus/></button></template>
+  <template v-else-if="drawer==='packing'"><div class="packing-list"><label v-for="item in ['Passport & travel documents','Phone & charging cable','Universal power adapter','Comfortable walking shoes','Light jacket','Daily medication','Reusable water bottle']" :key="item"><input type="checkbox"/> {{item}}</label></div></template>
+  <template v-else-if="drawer==='share'"><div class="tool-summary"><Users/><strong>Your trip, together.</strong><span>Export a portable trip file to share your itinerary with travel companions.</span></div><button class="primary-wide" @click="exportTrip">Export shareable trip <Download/></button></template>
+  <template v-else-if="drawer==='add'"><div class="form-row"><label>Activity name</label><input v-model="query" placeholder="Where are you heading?"/></div><div class="form-row"><label>Category</label><select><option>Attraction</option><option>Restaurant</option><option>Transport</option><option>Accommodation</option></select></div><button class="primary-wide" @click="drawer='';query=''">Add to day {{activeDay}} <Plus/></button></template>
+  <template v-else><div class="tool-summary"><Compass/><strong>Make the trip yours.</strong><span>Roam Atlas keeps your travel essentials in one place, even when the signal disappears.</span></div></template>
+ </div></div>
+</div>
+</template>
