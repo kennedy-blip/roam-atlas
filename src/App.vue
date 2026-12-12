@@ -47,10 +47,10 @@ async function calculateRoute() {
   routeError.value = ''
   clearRoute()
   try {
-    const [fromMatches, toMatches] = await Promise.all([
-      findKenyanPlace(fromQuery.value),
-      findKenyanPlace(toQuery.value)
-    ])
+    // Public Nominatim requires a maximum of one request per second.
+    const fromMatches = await findKenyanPlace(fromQuery.value)
+    await new Promise(resolve => setTimeout(resolve, 1100))
+    const toMatches = await findKenyanPlace(toQuery.value)
     routeFrom.value = fromMatches[0]
     routeTo.value = toMatches[0]
     const result = await buildKenyanRoute(routeFrom.value, routeTo.value)
