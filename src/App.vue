@@ -70,6 +70,6 @@ onMounted(()=>{window.addEventListener('online',()=>offline.value=false);window.
   <template v-else-if="drawer==='share'"><div class="tool-summary"><Users/><strong>Your trip, together.</strong><span>Export a portable trip file to share your itinerary with travel companions.</span></div><button class="primary-wide" @click="exportTrip">Export shareable trip <Download/></button></template>
   <template v-else-if="drawer==='add'"><div class="form-row"><label>Activity name</label><input v-model="query" placeholder="Where are you heading?"/></div><div class="form-row"><label>Category</label><select><option>Attraction</option><option>Restaurant</option><option>Transport</option><option>Accommodation</option></select></div><button class="primary-wide" @click="drawer='';query=''">Add to day {{activeDay}} <Plus/></button></template>
   <template v-else><div class="tool-summary"><Compass/><strong>Make the trip yours.</strong><span>Roam Atlas keeps your travel essentials in one place, even when the signal disappears.</span></div></template>
- </div></div>
+ </section></div>
 </div>
 </template>
